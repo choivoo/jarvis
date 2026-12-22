@@ -1,0 +1,20 @@
+<resources>
+    <color name="window">#F6F4F5</color>
+    <color name="widget_bg">#171113</color>
+    <color name="widget_text">#F1E9E2</color>
+    <style name="Theme.Itachi" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window</item>
+        <item name="android:windowSplashScreenBackground">@color/window</item>
+    </style>
+    <style name="Theme.Itachi.Sheet">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.35</item>
+    </style>
+    <style name="Theme.Itachi.Invisible">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+</resources>

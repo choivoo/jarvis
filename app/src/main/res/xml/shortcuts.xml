@@ -1,0 +1,5 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="talk" android:icon="@drawable/ic_mic" android:shortcutShortLabel="@string/widget_talk">
+        <intent android:action="android.intent.action.ASSIST" android:targetPackage="com.itachi.mobile" android:targetClass="com.itachi.mobile.ui.QuickActivity" />
+    </shortcut>
+</shortcuts>

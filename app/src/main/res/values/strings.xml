@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name" translatable="false">ITACHI</string>
+    <string name="tile_talk">ITACHI에게 말하기</string>
+    <string name="widget_name">ITACHI 말하기</string>
+    <string name="widget_talk">눌러서 말하기</string>
+    <string name="service_summary">요청할 때만 화면을 읽고 조작합니다</string>
+    <string name="service_description">ITACHI는 직접 요청할 때만 화면에 보이는 글자를 읽고, 스크롤·이동하거나, 승인한 버튼을 누르고 글자를 입력합니다. 비밀번호 칸은 읽거나 입력하지 않으며, 읽은 내용을 외부로 보내지 않습니다.</string>
+</resources>
