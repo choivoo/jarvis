@@ -137,10 +137,14 @@ class ScreenService : AccessibilityService() {
         }
     }
 
-    fun scroll(down: Boolean): Boolean {
-        val area = nodes(surface()).filter { it.isScrollable }.maxByOrNull { n -> Rect().also(n::getBoundsInScreen).let { it.width() * it.height() } } ?: return false
-        return area.performAction(if (down) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)
+    /** The largest area that can still move that way. Null at the end of a list or while a screen is loading. */
+    fun scrollArea(down: Boolean): AccessibilityNodeInfo? {
+        val action = if (down) AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD
+        return nodes(surface()).filter { action in it.actionList }.maxByOrNull { n -> Rect().also(n::getBoundsInScreen).let { it.width() * it.height() } }
     }
+
+    fun scroll(area: AccessibilityNodeInfo, down: Boolean): Boolean =
+        area.performAction(if (down) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)
 
     sealed interface TypeOutcome { data object Ok : TypeOutcome; data object NoField : TypeOutcome; data object Password : TypeOutcome; data object Unconfirmed : TypeOutcome }
 

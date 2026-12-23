@@ -76,9 +76,10 @@ class DeviceTools(
         is Command.WebSearch -> openWeb("https://www.google.com/search?q=" + java.net.URLEncoder.encode(command.query, "UTF-8"), "'${command.query}' 검색 결과")
         is Command.Navigate -> navigate(command.target)
         is Command.Scroll -> onScreen(input = false) { s ->
+            val area = appear { s.scrollArea(command.down) }
             val before = s.fingerprint()
             when {
-                !s.scroll(command.down) -> Failed("이 화면에는 그 방향으로 더 스크롤할 곳이 없습니다.")
+                area == null || !s.scroll(area, command.down) -> Failed("이 화면에는 그 방향으로 더 스크롤할 곳이 없습니다.")
                 s.changedFrom(before, 2500 * patience) -> Verified(if (command.down) "아래로 내렸습니다." else "위로 올렸습니다.", "스크롤 뒤 화면 내용이 바뀐 것을 확인")
                 else -> Failed("스크롤했지만 화면이 바뀌지 않았습니다. 끝에 도달했을 수 있습니다.")
             }
@@ -93,7 +94,7 @@ class DeviceTools(
             }
         }
         is Command.Locate -> onScreen(input = false) { s ->
-            when (val f = s.find(command.label)) {
+            when (val f = lookFor(s, command.label)) {
                 is ScreenService.Find.One -> { s.highlight(f.target.bounds, 3500); Verified("화면에 '${command.label}' 위치를 표시했습니다.", "화면 요소 1개와 일치") }
                 is ScreenService.Find.Many -> Blocked("'${command.label}'에 해당하는 항목이 ${f.count}개 있습니다. 더 구체적으로 말해 주세요.")
                 ScreenService.Find.None -> Failed("지금 화면에서 ${josa("'${command.label}'", "을", "를")} 찾지 못했습니다.")
@@ -102,7 +103,7 @@ class DeviceTools(
         Command.ReadScreen -> onScreen(input = false) { s ->
             val pkg = s.foregroundPackage()
             if (pkg == context.packageName) return@onScreen Blocked("지금은 ITACHI 화면입니다. 다른 앱 위에서 떠 있는 아이콘이나 빠른 설정 타일로 요청해 주세요.")
-            val text = s.visibleText()
+            val text = appear { s.visibleText().ifEmpty { null } }.orEmpty()
             if (text.isEmpty()) Failed("이 화면에서는 읽을 수 있는 글자를 찾지 못했습니다. '화면 분석해 줘'로 캡처 인식을 써 보세요.")
             else Verified("${labelOf(pkg)} 화면에서 읽은 내용입니다.\n" + text.joinToString("\n").take(1500), "화면 요소에서 글자 ${text.size}개를 읽음")
         }
@@ -209,8 +210,18 @@ class DeviceTools(
         return block(s)
     }
 
+    /** An app that was opened a moment ago may still be loading, so give the target time to show up. */
+    private suspend fun <T : Any> appear(look: () -> T?): T? = withTimeoutOrNull(3000 * patience) {
+        var found = look()
+        while (found == null) { delay(200); found = look() }
+        found
+    }
+
+    private suspend fun lookFor(s: ScreenService, label: String): ScreenService.Find =
+        appear { s.find(label).takeIf { it != ScreenService.Find.None } } ?: ScreenService.Find.None
+
     private suspend fun tap(label: String): StepResult = onScreen(input = true) { s ->
-        val first = when (val f = s.find(label)) {
+        val first = when (val f = lookFor(s, label)) {
             is ScreenService.Find.Many -> return@onScreen Blocked("'$label'에 해당하는 항목이 ${f.count}개라서 누르지 않았습니다. 더 구체적으로 말해 주세요.")
             ScreenService.Find.None -> return@onScreen Failed("지금 화면에서 ${josa("'$label'", "을", "를")} 찾지 못했습니다.")
             is ScreenService.Find.One -> f.target

@@ -83,7 +83,8 @@ class DeviceTest {
     }
 
     @Test fun multiStepWithScreenControl() = runBlocking<Unit> {
-        accessibility(true)
+        // Settings would otherwise come back at the position an earlier run scrolled to.
+        shell("am force-stop com.android.settings"); accessibility(true)
         val t = run("설정 열고 아래로 스크롤해 줘"); assertEquals(t.result, TaskStatus.SUCCEEDED, t.status); assertEquals(Confidence.CONFIRMED, t.confidence)
         val read = run("화면 읽어 줘"); assertEquals(read.result, TaskStatus.SUCCEEDED, read.status)
         // Settings may be read but never operated.
