@@ -59,7 +59,7 @@ object Guardian {
 
     fun isConsequential(label: String): Boolean {
         val l = label.trim().lowercase()
-        return consequentialWords.any { w -> if (w.length <= 5 && w[0] in 'a'..'z') Regex("\\b$w\\b").containsMatchIn(l) else l.contains(w) }
+        return consequentialWords.any { w -> if (w.length <= 5 && w[0] in 'a'..'z') Regex("(?<![a-z])$w(?![a-z])").containsMatchIn(l) else l.contains(w) }
     }
 
     private fun approvalReason(c: Command): String? = when (c) {

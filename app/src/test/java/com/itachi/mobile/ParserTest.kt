@@ -84,7 +84,7 @@ class ParserTest {
         assertEquals(LocalDateTime.of(2026, 12, 23, 15, 0), at("내일 3시")); assertEquals(LocalDateTime.of(2026, 12, 23, 0, 0), at("밤 12시"))
         assertEquals(LocalDateTime.of(2026, 12, 25, 9, 0), at("금요일 오전 9시")); assertEquals(LocalDateTime.of(2026, 12, 29, 19, 30), at("다음 주 화요일 저녁 7시 반"))
         assertEquals(LocalDateTime.of(2027, 1, 3, 9, 0), at("1월 3일")); assertEquals(LocalDateTime.of(2026, 12, 23, 8, 0), at("오전 8시"))
-        assertEquals(LocalDateTime.of(2026, 12, 23, 12, 0), at("내일 오후 12시")); assertNull(at("안녕")); assertNull(at("13월 40일"))
+        assertEquals(LocalDateTime.of(2026, 12, 23, 12, 0), at("내일 오후 12시")); assertEquals(LocalDateTime.of(2026, 12, 22, 15, 30), at("15:30에")); assertNull(at("안녕")); assertNull(at("13월 40일"))
         assertTrue(at("2시간 뒤")!! > now)
     }
 }

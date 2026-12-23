@@ -161,7 +161,9 @@ private fun SharedText(graph: Graph) {
 
 @Composable
 private fun Talk(graph: Graph, s: Settings, tasks: List<TaskEntity>, ready: Boolean, wide: Boolean, hinge: Rect?) {
-    val messages by graph.cortex.messages.collectAsStateWithLifecycle(emptyList())
+    val loaded by graph.cortex.messages.collectAsStateWithLifecycle(null)
+    // Until the first read there is nothing true to show, so no empty state flashes.
+    val messages = loaded ?: return
     val phase by graph.cortex.phase.collectAsStateWithLifecycle()
     val voice by graph.voice.state.collectAsStateWithLifecycle()
     val online by graph.online.collectAsStateWithLifecycle()

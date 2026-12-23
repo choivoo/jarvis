@@ -58,6 +58,7 @@ class GuardianTest {
     @Test fun redaction() {
         val key = "AIza" + "SyA1234567890abcdefghijklmnop"
         assertFalse(Redactor.clean("키 $key").contains(key)); assertFalse(Redactor.clean("카드 1234-5678-9012-3456").contains("5678"))
+        assertFalse(Redactor.clean("카드번호는 1234567890123456이야").contains("456")); assertFalse(Redactor.clean("토큰은 ghp_abcdefghij0123이야").contains("abcdef"))
         assertFalse(Redactor.clean("비밀번호는 hunter2").contains("hunter2")); assertEquals("내일 3시 회의", Redactor.clean("내일 3시 회의"))
     }
 

@@ -21,7 +21,7 @@ object KoreanTime {
     private val dayWord = Regex("오늘|내일모레|내일|모레|글피|tomorrow|today")
     private val weekday = Regex("(다음\\s*주\\s*|이번\\s*주\\s*)?([월화수목금토일])요일(?:에)?")
     private val clock = Regex("(?:(오전|오후|아침|점심|저녁|밤|새벽|낮)(?:에)?\\s*)?$H\\s*시(?!\\s*간)(?:\\s*(\\d{1,2})\\s*분|\\s*(반))?(?:에|쯤|까지)?")
-    private val digital = Regex("(?:(오전|오후)\\s*)?\\b(\\d{1,2}):(\\d{2})\\b(?:에|까지)?")
+    private val digital = Regex("(?:(오전|오후)\\s*)?(?<!\\d)(\\d{1,2}):(\\d{2})(?!\\d)(?:에|까지)?")
 
     fun find(text: String, now: LocalDateTime): Hit? {
         relative.find(text)?.let { m ->
