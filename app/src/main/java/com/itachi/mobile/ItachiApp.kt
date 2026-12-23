@@ -13,9 +13,11 @@ import com.itachi.mobile.control.DeviceTools
 import com.itachi.mobile.control.ScreenService
 import com.itachi.mobile.core.Capability
 import com.itachi.mobile.core.Origin
+import com.itachi.mobile.core.TaskStatus
 import com.itachi.mobile.cortex.CommandParser
 import com.itachi.mobile.cortex.Cortex
 import com.itachi.mobile.cortex.Phase
+import com.itachi.mobile.cortex.Reply
 import com.itachi.mobile.data.ItachiDb
 import com.itachi.mobile.data.SecretStore
 import com.itachi.mobile.data.SettingsStore
@@ -69,6 +71,9 @@ class Graph(private val app: Application) {
     /** Text received from the share sheet, waiting for the owner to save or discard it. */
     val draft = MutableStateFlow<String?>(null)
 
+    /** Last answer that arrived while another app was in front. The floating core shows it. */
+    val outside = MutableStateFlow<Reply?>(null)
+
     val db = ItachiDb.open(app)
     val settings = SettingsStore(app)
     val secrets = SecretStore(app)
@@ -105,6 +110,10 @@ class Graph(private val app: Application) {
         scope.launch {
             cortex.replies.collect { r ->
                 val s = settings.now()
+                if (!uiVisible.value) {
+                    if (OverlayService.visible.value) outside.value = r
+                    else Notify.post(app, 900_002, Notify.BRIEFING, if (r.status == TaskStatus.WAITING_FOR_APPROVAL) "승인 필요" else "ITACHI", r.text)
+                }
                 // Only answer aloud when the owner spoke.
                 if (r.origin == Origin.OWNER_VOICE && s.speak && !s.quiet) withContext(Dispatchers.Main) {
                     voice.speak(r.text, s.speechVolume) { if (s.continuous && uiVisible.value) talk() }

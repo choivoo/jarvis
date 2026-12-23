@@ -176,7 +176,7 @@ private fun Talk(graph: Graph, s: Settings, tasks: List<TaskEntity>, ready: Bool
         val left = hinge?.let { h -> with(density) { h.left.toDp() } - 80.dp }?.takeIf { it > 240.dp && it < total - 240.dp } ?: (total * 0.56f)
         Row(Modifier.fillMaxSize()) {
             Column(Modifier.width(left).fillMaxHeight().imePadding().padding(start = 16.dp, end = 12.dp, bottom = 12.dp)) {
-                Conversation(messages, tasks, graph, Modifier.weight(1f), topInset = true)
+                Conversation(messages, tasks, graph, Modifier.weight(1f), wide = true)
                 Composer(graph, voice)
             }
             Surface(Modifier.weight(1f).fillMaxHeight(), color = MaterialTheme.colorScheme.surfaceContainerLow) {
@@ -241,15 +241,16 @@ private fun Suggestions(graph: Graph) = FlowRow(horizontalArrangement = Arrangem
 }
 
 @Composable
-private fun Conversation(messages: List<MessageEntity>, tasks: List<TaskEntity>, graph: Graph, modifier: Modifier, topInset: Boolean = false) {
+private fun Conversation(messages: List<MessageEntity>, tasks: List<TaskEntity>, graph: Graph, modifier: Modifier, wide: Boolean = false) {
     val list = rememberLazyListState()
-    val waiting = tasks.filter { it.status == TaskStatus.WAITING_FOR_APPROVAL }
+    // On a wide screen the newest request is already in the side pane.
+    val waiting = tasks.filter { it.status == TaskStatus.WAITING_FOR_APPROVAL }.drop(if (wide) 1 else 0)
     val count = messages.size + waiting.size
     LaunchedEffect(count) { if (count > 0) list.animateScrollToItem(count - 1) }
     val byId = tasks.associateBy { it.id }
     if (messages.isEmpty()) Column(modifier.fillMaxWidth(), Arrangement.Center, Alignment.CenterHorizontally) {
         Text("무엇을 할까요?", style = MaterialTheme.typography.headlineMedium); Spacer(Modifier.height(16.dp)); Suggestions(graph)
-    } else LazyColumn(modifier.fillMaxWidth().then(if (topInset) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)) else Modifier), list, verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.Bottom)) {
+    } else LazyColumn(modifier.fillMaxWidth().then(if (wide) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)) else Modifier), list, verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.Bottom)) {
         items(messages, { "m${it.id}" }) { Bubble(it, byId[it.taskId], graph) }
         items(waiting, { "w${it.id}" }) { TaskCard(it, graph) }
         item { Spacer(Modifier.height(6.dp)) }
@@ -321,7 +322,7 @@ private fun Composer(graph: Graph, voice: VoiceState) {
     val listening = voice is VoiceState.Listening
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(10.dp), Alignment.Bottom) {
         OutlinedTextField(
-            text, { text = it }, Modifier.weight(1f), placeholder = { Text("입력하거나 마이크를 누르세요", maxLines = 1) }, shape = RoundedCornerShape(28.dp), maxLines = 4,
+            text, { text = it }, Modifier.weight(1f), placeholder = { Text("명령이나 질문", maxLines = 1) }, shape = RoundedCornerShape(28.dp), maxLines = 4,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send), keyboardActions = KeyboardActions(onSend = { send() }),
             trailingIcon = { AnimatedVisibility(text.isNotBlank()) { IconButton(send) { Icon(painterResource(R.drawable.ic_send), "보내기") } } },
         )

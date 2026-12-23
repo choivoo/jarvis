@@ -24,6 +24,7 @@ import com.itachi.mobile.core.NavTarget
 import com.itachi.mobile.core.Origin
 import com.itachi.mobile.core.SettingsPage
 import com.itachi.mobile.core.StepResult
+import com.itachi.mobile.core.josa
 import com.itachi.mobile.core.StepResult.Blocked
 import com.itachi.mobile.core.StepResult.Failed
 import com.itachi.mobile.core.StepResult.Verified
@@ -95,7 +96,7 @@ class DeviceTools(
             when (val f = s.find(command.label)) {
                 is ScreenService.Find.One -> { s.highlight(f.target.bounds, 3500); Verified("화면에 '${command.label}' 위치를 표시했습니다.", "화면 요소 1개와 일치") }
                 is ScreenService.Find.Many -> Blocked("'${command.label}'에 해당하는 항목이 ${f.count}개 있습니다. 더 구체적으로 말해 주세요.")
-                ScreenService.Find.None -> Failed("지금 화면에서 '${command.label}'을(를) 찾지 못했습니다.")
+                ScreenService.Find.None -> Failed("지금 화면에서 ${josa("'${command.label}'", "을", "를")} 찾지 못했습니다.")
             }
         }
         Command.ReadScreen -> onScreen(input = false) { s ->
@@ -118,14 +119,14 @@ class DeviceTools(
             "공유 초안", "초안을 열었습니다. 받는 사람과 전송은 직접 확인해 주세요.",
         )
         is Command.Remember -> memory.remember(command.text, command.kind, if (origin == Origin.MODEL) "AI 제안, 승인됨" else "직접 말함")
-            ?.let { Verified("기억했습니다: ${it.text}", "저장된 기억 #${it.id}을(를) 다시 읽어 확인") } ?: Failed("기억을 저장하지 못했습니다.")
+            ?.let { Verified("기억했습니다: ${it.text}", "저장된 기억 #${it.id} 다시 읽어 확인") } ?: Failed("기억을 저장하지 못했습니다.")
         is Command.Recall -> memory.search(command.query).let { found ->
             if (found.isEmpty()) Verified("'${command.query}'에 대한 기억이 없습니다.", "저장된 기억 전체 검색, 일치 0개")
             else Verified(found.joinToString("\n") { if (it.kind.name in setOf("FACT", "PREFERENCE", "COMMITMENT", "NOTE")) it.text else "${it.text} (${it.kind.label})" }, "기억 #${found.joinToString(", #") { it.id.toString() }}")
         }
         is Command.Forget -> forget(command.query)
         is Command.AddTodo -> agenda.todo(agenda.insertTodo(TodoEntity(title = command.title, dueAt = command.dueAt, createdAt = System.currentTimeMillis())))
-            ?.let { Verified("할 일에 추가했습니다: ${it.title}" + (it.dueAt?.let { d -> " (${time(d)})" } ?: ""), "저장된 할 일 #${it.id}을(를) 다시 읽어 확인") } ?: Failed("할 일을 저장하지 못했습니다.")
+            ?.let { Verified("할 일에 추가했습니다: ${it.title}" + (it.dueAt?.let { d -> " (${time(d)})" } ?: ""), "저장된 할 일 #${it.id} 다시 읽어 확인") } ?: Failed("할 일을 저장하지 못했습니다.")
         Command.ListTodos -> agenda.openTodos().let { l ->
             Verified(if (l.isEmpty()) "남은 할 일이 없습니다." else "남은 할 일 ${l.size}개입니다.\n" + l.joinToString("\n") { t -> "· ${t.title}" + (t.dueAt?.let { " (${time(it)})" } ?: "") }, "할 일 ${l.size}개 조회")
         }
@@ -211,7 +212,7 @@ class DeviceTools(
     private suspend fun tap(label: String): StepResult = onScreen(input = true) { s ->
         val first = when (val f = s.find(label)) {
             is ScreenService.Find.Many -> return@onScreen Blocked("'$label'에 해당하는 항목이 ${f.count}개라서 누르지 않았습니다. 더 구체적으로 말해 주세요.")
-            ScreenService.Find.None -> return@onScreen Failed("지금 화면에서 '$label'을(를) 찾지 못했습니다.")
+            ScreenService.Find.None -> return@onScreen Failed("지금 화면에서 ${josa("'$label'", "을", "를")} 찾지 못했습니다.")
             is ScreenService.Find.One -> f.target
         }
         val pkg = s.foregroundPackage()
@@ -221,9 +222,9 @@ class DeviceTools(
         if (now == null || now.bounds != first.bounds || s.foregroundPackage() != pkg) return@onScreen Blocked("누르기 직전에 화면이 바뀌어 멈췄습니다.")
         Guardian.checkSurface(pkg, guardian(), input = true)?.let { return@onScreen Blocked(it) }
         val before = s.fingerprint()
-        if (!s.tap(now)) return@onScreen Failed("'$label'이(가) 누르기를 받아들이지 않았습니다.")
-        if (s.changedFrom(before)) Verified("'$label'을(를) 눌렀습니다.", "누른 뒤 화면이 바뀐 것을 확인 ($pkg)")
-        else Failed("'$label'을(를) 눌렀지만 화면 변화를 확인하지 못했습니다. 중복을 막기 위해 다시 누르지 않았습니다.")
+        if (!s.tap(now)) return@onScreen Failed("${josa("'$label'", "이", "가")} 누르기를 받아들이지 않았습니다.")
+        if (s.changedFrom(before)) Verified("${josa("'$label'", "을", "를")} 눌렀습니다.", "누른 뒤 화면이 바뀐 것을 확인 ($pkg)")
+        else Failed("${josa("'$label'", "을", "를")} 눌렀지만 화면 변화를 확인하지 못했습니다. 중복을 막기 위해 다시 누르지 않았습니다.")
     }
 
     private suspend fun navigate(t: NavTarget): StepResult {
@@ -267,7 +268,7 @@ class DeviceTools(
         val pick = exact.singleOrNull() ?: found.singleOrNull()
             ?: return Blocked("해당하는 기억이 ${found.size}개라서 지우지 않았습니다. 기억 탭에서 골라 지워 주세요.\n" + found.joinToString("\n") { "· ${it.text}" })
         memory.delete(pick.id)
-        return if (memory.exists(pick.id)) Failed("기억을 지우지 못했습니다.") else Verified("잊었습니다: ${pick.text}", "기억 #${pick.id}이(가) 더 이상 없음을 확인")
+        return if (memory.exists(pick.id)) Failed("기억을 지우지 못했습니다.") else Verified("잊었습니다: ${pick.text}", "기억 #${pick.id} 삭제됨을 다시 조회해 확인")
     }
 
     private suspend fun completeTodo(query: String): StepResult {
@@ -283,7 +284,7 @@ class DeviceTools(
         val r = reminders.schedule(text, at, focus) ?: return Failed("알림을 예약하지 못했습니다.")
         val rough = if (r.exact) "" else " 절전 상태에서는 몇 분 늦을 수 있습니다."
         val reply = if (focus) "집중을 시작합니다. ${time(at)}에 끝납니다.$rough" else "${time(at)}에 알려드리겠습니다: $text.$rough"
-        return Verified(reply, "저장된 알림 #${r.id}과(와) 시스템 예약을 확인 (${if (r.exact) "정확한 시각" else "대략적인 시각"})")
+        return Verified(reply, "저장된 알림 #${r.id} 및 시스템 예약 확인 (${if (r.exact) "정확한 시각" else "대략적인 시각"})")
     }
 
     private suspend fun setAlarm(h: Int, m: Int): StepResult {

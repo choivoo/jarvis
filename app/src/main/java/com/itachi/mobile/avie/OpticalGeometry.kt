@@ -17,7 +17,7 @@ object OpticalGeometry {
     /** Comma-shaped mark riding a ring: round head, tail thinning along the ring. */
     private fun comma(t: Double): Spine {
         val head = 0.3
-        val w = if (t < head) 0.135 * sqrt(1 - ((t - head) / head).pow(2)) else 0.135 * (1 - (t - head) / (1 - head)).pow(1.15)
+        val w = if (t < head) 0.135 * sqrt(1 - ((t - head) / head).pow(2)) else 0.135 * (0.5 + 0.5 * cos(PI * (t - head) / (1 - head))).pow(0.85)
         return Spine(0.6 + 0.10 * t * t, Math.toRadians(-13.0 + 75.0 * t), w)
     }
 

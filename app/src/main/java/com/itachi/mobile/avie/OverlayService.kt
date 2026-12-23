@@ -14,6 +14,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.LaunchedEffect
+import com.itachi.mobile.MainActivity
+import com.itachi.mobile.core.TaskStatus
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -83,8 +93,10 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner {
             val phase by graph.cortex.phase.collectAsStateWithLifecycle()
             val voice by graph.voice.state.collectAsStateWithLifecycle()
             val seeing by ScreenCapture.active.collectAsStateWithLifecycle()
+            val answer by graph.outside.collectAsStateWithLifecycle()
             var open by remember { mutableStateOf(false) }
             val state = coreState(phase, voice, true)
+            LaunchedEffect(answer) { if (answer != null && answer?.status != TaskStatus.WAITING_FOR_APPROVAL) { delay(12_000); graph.outside.value = null } }
             ItachiTheme(s.theme) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
@@ -101,6 +113,18 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner {
                     ) {
                         OpticalCore(state, s.coreStyle, s.reducedMotion, Modifier.size(60.dp), (voice as? VoiceState.Listening)?.level ?: 0f)
                         if (seeing) Text("화면 보는 중", Modifier.align(Alignment.BottomCenter).background(Color(0xFFC4122F), RoundedCornerShape(4.dp)).padding(2.dp), Color.White)
+                    }
+                    answer?.takeIf { !open }?.let { a ->
+                        Column(Modifier.widthIn(max = 260.dp).background(Color(0xF2171113), RoundedCornerShape(16.dp)).padding(12.dp)) {
+                            Text(a.text, Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState()), Color(0xFFF1E9E2), style = MaterialTheme.typography.bodyMedium)
+                            Row {
+                                if (a.status == TaskStatus.WAITING_FOR_APPROVAL) TextButton({
+                                    graph.outside.value = null
+                                    startActivity(Intent(this@OverlayService, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                }) { Text("확인하기") }
+                                TextButton({ graph.outside.value = null }) { Text("닫기") }
+                            }
+                        }
                     }
                     if (open) Row(Modifier.background(Color(0xF2171113), RoundedCornerShape(24.dp)).padding(horizontal = 4.dp)) {
                         fun act(f: () -> Unit) = { open = false; f() }

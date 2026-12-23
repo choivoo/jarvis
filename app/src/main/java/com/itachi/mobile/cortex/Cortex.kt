@@ -101,6 +101,7 @@ class Cortex(
             is Decision.NeedsApproval -> {
                 move(t.copy(approvalReason = d.why, approvalExpiresAt = now + APPROVAL_TTL), TaskStatus.WAITING_FOR_APPROVAL, d.why)
                 _phase.value = Phase.WAITING
+                _replies.emit(Reply(id, "승인이 필요합니다. " + t.objective, origin, TaskStatus.WAITING_FOR_APPROVAL))
             }
             Decision.Allow -> execute(t, plan, deep)
         }

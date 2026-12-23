@@ -84,11 +84,13 @@ class QuickActivity : ComponentActivity() {
                         lifecycleScope.launch {
                             val id = java.util.concurrent.atomic.AtomicReference<String>()
                             launch {
-                                val r = graph.cortex.replies.first { it.taskId == id.get() }
-                                reply = r.text
-                                if (r.status == TaskStatus.SUCCEEDED) { delay(6000); graph.voice.state.first { it !is VoiceState.Speaking }; if (!asking && reply == r.text) finish() }
+                                graph.cortex.replies.collect { r ->
+                                    if (r.taskId != id.get()) return@collect
+                                    asking = r.status == TaskStatus.WAITING_FOR_APPROVAL
+                                    reply = r.text
+                                    if (r.status == TaskStatus.SUCCEEDED) { delay(6000); graph.voice.state.first { it !is VoiceState.Speaking }; if (reply == r.text) finish() }
+                                }
                             }
-                            launch { graph.db.tasks().observe().first { l -> l.any { it.id == id.get() && it.status == TaskStatus.WAITING_FOR_APPROVAL } }; asking = true }
                             kotlinx.coroutines.yield()
                             id.set(graph.cortex.submit(said, Origin.OWNER_VOICE))
                         }
@@ -107,7 +109,6 @@ class QuickActivity : ComponentActivity() {
                                     is VoiceState.Problem -> Text(v.message, color = MaterialTheme.colorScheme.error)
                                     else -> { heard?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }; reply?.let { Text(it) } }
                                 }
-                                if (asking && reply == null) Text("ITACHI에서 내용을 확인하고 승인해 주세요.", color = MaterialTheme.colorScheme.error)
                                 if (voice !is VoiceState.Listening) Row(Modifier.padding(top = 8.dp)) {
                                     Button({ if (graph.voice.hasMicrophone() && !asking) listen() else { startActivity(Intent(this@QuickActivity, MainActivity::class.java)); finish() } }) { Text(if (asking) "확인하기" else if (graph.voice.hasMicrophone()) "다시 말하기" else "ITACHI 열기") }
                                     TextButton({ finish() }) { Text("닫기") }
