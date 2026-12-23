@@ -43,7 +43,7 @@ class DeviceTest {
 
     private fun shell(c: String) = ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(c)).use { it.readBytes().decodeToString() }
 
-    @Before fun start() = runBlocking {
+    @Before fun start() = runBlocking<Unit> {
         DeviceTools.patience = InstrumentationRegistry.getArguments().getString("patience", "1").toLong()
         listOf("POST_NOTIFICATIONS", "READ_CALENDAR", "RECORD_AUDIO").forEach { shell("pm grant ${app.packageName} android.permission.$it") }
         graph.settings.set(K.onboarded, true); graph.settings.set(K.emergencyStop, false)
@@ -77,12 +77,12 @@ class DeviceTest {
         assertFalse(app.getSharedPreferences("secrets", 0).getString("t", "")!!.contains("123")); s.put("t", null); assertNull(s.get("t"))
     }
 
-    @Test fun opensSettingsAndSaysHowItKnows() = runBlocking {
+    @Test fun opensSettingsAndSaysHowItKnows() = runBlocking<Unit> {
         accessibility(false)
         val t = run("설정 열어 줘"); assertEquals(t.result, TaskStatus.SUCCEEDED, t.status); assertEquals(Confidence.INFERRED, t.confidence)
     }
 
-    @Test fun multiStepWithScreenControl() = runBlocking {
+    @Test fun multiStepWithScreenControl() = runBlocking<Unit> {
         accessibility(true)
         val t = run("설정 열고 아래로 스크롤해 줘"); assertEquals(t.result, TaskStatus.SUCCEEDED, t.status); assertEquals(Confidence.CONFIRMED, t.confidence)
         val read = run("화면 읽어 줘"); assertEquals(read.result, TaskStatus.SUCCEEDED, read.status)
@@ -92,25 +92,25 @@ class DeviceTest {
         accessibility(false)
     }
 
-    @Test fun memoryAndTodosAreStored() = runBlocking {
+    @Test fun memoryAndTodosAreStored() = runBlocking<Unit> {
         val tag = System.nanoTime().toString()
         assertEquals(TaskStatus.SUCCEEDED, run("시험 번호는 ${tag}라고 기억해 줘").status)
         assertTrue(graph.memory.search("시험 번호는 $tag").first().let { it.text.contains(tag) && it.kind == MemoryKind.FACT })
         assertTrue(run("시험 번호는 $tag 기억 지워 줘").status == TaskStatus.SUCCEEDED)
     }
 
-    @Test fun reminderIsDelivered() = runBlocking {
+    @Test fun reminderIsDelivered() = runBlocking<Unit> {
         val t = run("5초 뒤에 물 마시기 알려 줘"); assertEquals(t.result, TaskStatus.SUCCEEDED, t.status)
         val nm = app.getSystemService(NotificationManager::class.java)
         // setAndAllowWhileIdle is inexact; the system may deliver it late.
         withTimeout(WAIT) { while (nm.activeNotifications.none { it.notification.extras.getString("android.text")?.contains("물 마시기") == true }) delay(300) }
     }
 
-    @Test fun deviceReadings() = runBlocking {
+    @Test fun deviceReadings() = runBlocking<Unit> {
         listOf("배터리 상태", "볼륨 50%로 해 줘", "오늘 일정 알려 줘", "오늘 브리핑", "지금 몇 시야").forEach { val t = run(it); assertEquals("$it: ${t.result}", TaskStatus.SUCCEEDED, t.status) }
     }
 
-    @Test fun floatingCoreShowsAndHides() = runBlocking {
+    @Test fun floatingCoreShowsAndHides() = runBlocking<Unit> {
         shell("appops set ${app.packageName} SYSTEM_ALERT_WINDOW allow")
         app.startForegroundService(Intent(app, OverlayService::class.java)); withTimeout(WAIT) { OverlayService.visible.first { it } }
         OverlayService.hide(app); withTimeout(WAIT) { OverlayService.visible.first { !it } }; Unit

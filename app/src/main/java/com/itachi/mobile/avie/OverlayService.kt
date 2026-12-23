@@ -9,10 +9,10 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
+import android.view.MotionEvent
+import android.view.ViewConfiguration
 import android.view.WindowManager
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
@@ -24,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import com.itachi.mobile.MainActivity
 import com.itachi.mobile.core.TaskStatus
 import kotlinx.coroutines.delay
+import kotlin.math.hypot
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -37,7 +38,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -80,6 +82,7 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner {
         return START_NOT_STICKY
     }
 
+    @OptIn(ExperimentalComposeUiApi::class)
     private fun show() {
         val wm = getSystemService(WindowManager::class.java)
         val lp = WindowManager.LayoutParams(
@@ -95,6 +98,9 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner {
             val seeing by ScreenCapture.active.collectAsStateWithLifecycle()
             val answer by graph.outside.collectAsStateWithLifecycle()
             var open by remember { mutableStateOf(false) }
+            val grab = remember { FloatArray(4) }
+            var dragging by remember { mutableStateOf(false) }
+            val slop = remember { ViewConfiguration.get(this).scaledTouchSlop }
             val state = coreState(phase, voice, true)
             LaunchedEffect(answer) { if (answer != null && answer?.status != TaskStatus.WAITING_FOR_APPROVAL) { delay(12_000); graph.outside.value = null } }
             ItachiTheme(s.theme) {
@@ -102,13 +108,22 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner {
                     Box(
                         Modifier.size(60.dp)
                             .semantics { onClick("ITACHI 메뉴 열기") { open = !open; true } }
-                            .pointerInput(Unit) { detectTapGestures(onTap = { open = !open }) }
-                            .pointerInput(Unit) {
-                                detectDragGestures { c, d ->
-                                    c.consume()
-                                    lp.x = (lp.x + d.x.toInt()).coerceAtLeast(0); lp.y = (lp.y + d.y.toInt()).coerceAtLeast(0)
-                                    if (v.isAttachedToWindow) wm.updateViewLayout(v, lp)
+                            // Screen coordinates: the window moves under the finger, so local ones would jitter.
+                            .pointerInteropFilter { e ->
+                                when (e.actionMasked) {
+                                    MotionEvent.ACTION_DOWN -> { grab[0] = e.rawX - lp.x; grab[1] = e.rawY - lp.y; grab[2] = e.rawX; grab[3] = e.rawY; dragging = false }
+                                    MotionEvent.ACTION_MOVE -> {
+                                        if (hypot(e.rawX - grab[2], e.rawY - grab[3]) > slop) dragging = true
+                                        if (dragging && v.isAttachedToWindow) {
+                                            val m = resources.displayMetrics
+                                            lp.x = (e.rawX - grab[0]).toInt().coerceIn(0, (m.widthPixels - v.width).coerceAtLeast(0))
+                                            lp.y = (e.rawY - grab[1]).toInt().coerceIn(0, (m.heightPixels - v.height).coerceAtLeast(0))
+                                            wm.updateViewLayout(v, lp)
+                                        }
+                                    }
+                                    MotionEvent.ACTION_UP -> if (!dragging) open = !open
                                 }
+                                true
                             }
                     ) {
                         OpticalCore(state, s.coreStyle, s.reducedMotion, Modifier.size(60.dp), (voice as? VoiceState.Listening)?.level ?: 0f)
