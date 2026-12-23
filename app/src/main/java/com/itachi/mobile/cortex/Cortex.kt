@@ -1,5 +1,6 @@
 package com.itachi.mobile.cortex
 
+import com.itachi.mobile.control.DeviceTools
 import com.itachi.mobile.core.Capability
 import com.itachi.mobile.core.Command
 import com.itachi.mobile.core.Confidence
@@ -137,7 +138,7 @@ class Cortex(
                     return@work finish(t, TaskStatus.BLOCKED, "이 단계는 이미 한 번 시작되어 다시 실행하지 않았습니다. 결과를 직접 확인해 주세요.")
                 }
                 val r = try {
-                    withTimeout(t.timeoutMs) { runner.run(step, t.origin) }
+                    withTimeout(t.timeoutMs * DeviceTools.patience) { runner.run(step, t.origin) }
                 } catch (_: TimeoutCancellationException) {
                     StepResult.Failed("${t.timeoutMs / 1000}초 안에 끝나지 않아 중단했습니다.")
                 } catch (e: CancellationException) {

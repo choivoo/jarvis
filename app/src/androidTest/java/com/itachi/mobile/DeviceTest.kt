@@ -9,6 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.itachi.mobile.avie.OverlayService
+import com.itachi.mobile.control.DeviceTools
 import com.itachi.mobile.control.ScreenService
 import com.itachi.mobile.core.Confidence
 import com.itachi.mobile.core.MemoryKind
@@ -43,6 +44,7 @@ class DeviceTest {
     private fun shell(c: String) = ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(c)).use { it.readBytes().decodeToString() }
 
     @Before fun start() = runBlocking {
+        DeviceTools.patience = InstrumentationRegistry.getArguments().getString("patience", "1").toLong()
         listOf("POST_NOTIFICATIONS", "READ_CALENDAR", "RECORD_AUDIO").forEach { shell("pm grant ${app.packageName} android.permission.$it") }
         graph.settings.set(K.onboarded, true); graph.settings.set(K.emergencyStop, false)
         ui = ActivityScenario.launch(MainActivity::class.java)

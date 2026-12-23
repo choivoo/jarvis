@@ -79,7 +79,7 @@ class DeviceTools(
             val before = s.fingerprint()
             when {
                 !s.scroll(command.down) -> Failed("이 화면에는 그 방향으로 더 스크롤할 곳이 없습니다.")
-                s.changedFrom(before) -> Verified(if (command.down) "아래로 내렸습니다." else "위로 올렸습니다.", "스크롤 뒤 화면 내용이 바뀐 것을 확인")
+                s.changedFrom(before, 2500 * patience) -> Verified(if (command.down) "아래로 내렸습니다." else "위로 올렸습니다.", "스크롤 뒤 화면 내용이 바뀐 것을 확인")
                 else -> Failed("스크롤했지만 화면이 바뀌지 않았습니다. 끝에 도달했을 수 있습니다.")
             }
         }
@@ -173,7 +173,7 @@ class DeviceTools(
         }
         // The system's own resolver and chooser run under these names and lead on to the app the owner picks.
         val handsOver = target.packageName == "android" || target.packageName.contains("intentresolver")
-        val seen = withTimeoutOrNull(OPEN_TIMEOUT) {
+        val seen = withTimeoutOrNull(OPEN_TIMEOUT * patience) {
             while (true) {
                 val visible = ScreenService.instance.value?.visiblePackages().orEmpty()
                 if (target.packageName in visible) return@withTimeoutOrNull Confidence.CONFIRMED to "화면에 보이는 앱: ${target.packageName}"
@@ -223,7 +223,7 @@ class DeviceTools(
         Guardian.checkSurface(pkg, guardian(), input = true)?.let { return@onScreen Blocked(it) }
         val before = s.fingerprint()
         if (!s.tap(now)) return@onScreen Failed("${josa("'$label'", "이", "가")} 누르기를 받아들이지 않았습니다.")
-        if (s.changedFrom(before)) Verified("${josa("'$label'", "을", "를")} 눌렀습니다.", "누른 뒤 화면이 바뀐 것을 확인 ($pkg)")
+        if (s.changedFrom(before, 2500 * patience)) Verified("${josa("'$label'", "을", "를")} 눌렀습니다.", "누른 뒤 화면이 바뀐 것을 확인 ($pkg)")
         else Failed("${josa("'$label'", "을", "를")} 눌렀지만 화면 변화를 확인하지 못했습니다. 중복을 막기 위해 다시 누르지 않았습니다.")
     }
 
@@ -240,7 +240,7 @@ class DeviceTools(
         )
         if (!ok) return Failed("시스템이 ${t.label} 동작을 받아들이지 않았습니다.")
         val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).resolveActivity(context.packageManager)?.packageName
-        repeat(25) {
+        repeat(25 * patience.toInt()) {
             delay(120)
             if (t == NavTarget.HOME) { if (home != null && home in s.visiblePackages()) return Verified("홈 화면으로 이동했습니다.", "화면에 보이는 앱: $home") }
             else if (s.fingerprint() != before || s.windows.map { it.id }.toSet() != windows) return Verified("${t.label} 완료했습니다.", "동작 뒤 화면이 바뀐 것을 확인")
@@ -296,7 +296,7 @@ class DeviceTools(
         try { withContext(Dispatchers.Main) { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
         catch (e: Exception) { return Failed("시계 앱이 알람 요청을 거부했습니다 (${e.javaClass.simpleName}).") }
         val name = "%02d:%02d".format(h, m)
-        repeat(25) {
+        repeat(25 * patience.toInt()) {
             delay(120)
             val next = am.nextAlarmClock?.triggerTime?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()) }
             if (next?.hour == h && next.minute == m) return Verified("$name 알람을 맞췄습니다.", "시스템의 다음 알람이 $name")
@@ -393,6 +393,8 @@ class DeviceTools(
     private fun time(ms: Long) = KoreanTime.format(LocalDateTime.ofInstant(Instant.ofEpochMilli(ms), ZoneId.systemDefault()), LocalDateTime.now())
 
     companion object {
+        /** How much longer to look for proof. Only the on-device test raises it, for emulators without acceleration. */
+        @Volatile var patience = 1L
         private const val OPEN_TIMEOUT = 6000L
         const val HELP = "이렇게 말해 보세요.\n· 유튜브 열어 줘\n· 내 차 번호는 1234라고 기억해 줘\n· 차 번호 뭐였지?\n· 내일 오후 3시에 회의 알려 줘\n· 할 일에 썸네일 만들기 추가해 줘\n· 25분 집중 시작\n· 오늘 브리핑\n· 배터리 상태\n· 화면 읽어 줘 (접근성 필요)\n· 설정 열고 아래로 스크롤해 줘 (접근성 필요)"
     }
